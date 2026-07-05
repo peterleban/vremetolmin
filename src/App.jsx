@@ -64,7 +64,7 @@ const THEMES = {
     heroLow:'#1e3a8a',
     heroHigh:'#991b1b',
     heroDew:'#312e81',
-    label:'JASNO ☀️',
+    label:'SONČNO ☀️',
   },
 
   partly_cloudy: {
@@ -766,6 +766,13 @@ export default function App() {
     'https://tolmin.zevs.si/forecast/icon_p5.png',
   ]
 
+  const currImages = [
+      'https://www.vremetolmin.si/temp_map.png',
+      'https://www.vremetolmin.si/rain_map.png',
+      'https://www.vremetolmin.si/wind_map.png'    
+    ]
+
+
   const tempNum = parseFloat(temp)
   const tempCol = isNaN(tempNum)?T.heroTemp:tempNum<0?'#93c5fd':tempNum<10?'#67e8f9':tempNum<20?T.heroTemp:tempNum<28?'#fbbf24':'#fb923c'
   const mainTemp = T.mainTemp ?? tempCol
@@ -1243,6 +1250,7 @@ export default function App() {
                 ))}
               </Card>
             )}
+            <ForecastImageRow title="Trenutne razmere" urls={currImages} T={T} />
           </div>
         )}
 
