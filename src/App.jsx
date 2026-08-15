@@ -804,19 +804,32 @@ function MeteogramCharts({ meteogram, T }) {
       dragmode: 'false',
     }, chartConfig)
 
+    const normalizeCloudRow = (series) => {
+      const length = Array.isArray(time) ? time.length : 0
+      const row = Array.isArray(series)
+        ? series.map((value) => (Number.isFinite(Number(value)) ? Number(value) : 0))
+        : Array.from({ length }, () => 0)
+
+      if (row.length === length) return row
+      if (row.length > length) return row.slice(0, length)
+      return [...row, ...Array.from({ length: length - row.length }, () => 0)]
+    }
+
     const fogLayer = Array.isArray(meteogram.wx2)
       ? meteogram.wx2.map((v) => (/FOG/i.test(v || '') ? 100 : 0))
       : Array.from({ length: time.length }, () => 0)
 
+    const cloudRows = [
+      normalizeCloudRow(meteogram.cloudHigh),
+      normalizeCloudRow(meteogram.cloudMid),
+      normalizeCloudRow(meteogram.cloudLow),
+      normalizeCloudRow(fogLayer),
+    ]
+
     const cloudTrace = {
       x: time,
       y: ['Vis.', 'Sr.', 'Niz.', 'Megla'],
-      z: [
-        Array.isArray(meteogram.cloudHigh) ? meteogram.cloudHigh.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
-        Array.isArray(meteogram.cloudMid) ? meteogram.cloudMid.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
-        Array.isArray(meteogram.cloudLow) ? meteogram.cloudLow.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
-        fogLayer,
-      ],
+      z: cloudRows,
       type: 'heatmap',
       zsmooth: false,
       zmin: 0,
