@@ -783,7 +783,7 @@ function MeteogramCharts({ meteogram, T }) {
     const prcpTrace = { x: time, y: meteogram.prcp, type: 'bar', name: 'Padavine', marker: { color: 'rgba(30,100,200,0.7)' }, hovertemplate: '%{x}<br>Padavine: %{y:.1f} mm<extra></extra>' }
     window.Plotly.newPlot('prcp-chart', [prcpTrace], {
       ...plotBaseLayout,
-      title: 'Padavine',
+      title: {text: 'Padavine', font: { size: 10 }},
       xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'Padavine (mm)', rangemode: 'tozero', showgrid: true, gridcolor: 'rgba(148,163,184,0.18)', zeroline: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'center', x: 0.5, font: { size: 10 } },
@@ -795,7 +795,7 @@ function MeteogramCharts({ meteogram, T }) {
     const prcpCumTrace = { x: time, y: meteogram.prcpCum, type: 'scatter', mode: 'lines', name: 'Skupne padavine', line: { color: 'rgb(0,90,180)', width: 2, shape: 'spline', smoothing: 1.1 }, hovertemplate: '%{x}<br>Skupaj: %{y:.1f} mm<extra></extra>' }
     window.Plotly.newPlot('prcp-cum-chart', [prcpCumTrace], {
       ...plotBaseLayout,
-      title: 'Padavine skupno',
+      title: {text: 'Padavine skupno', font: { size: 10 }},
       xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'Padavine (mm)', rangemode: 'tozero', showgrid: true, gridcolor: 'rgba(148,163,184,0.18)', zeroline: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'center', x: 0.5, font: { size: 10 } },
@@ -808,7 +808,6 @@ function MeteogramCharts({ meteogram, T }) {
       ? meteogram.wx2.map((v) => (/FOG/i.test(v || '') ? 100 : 0))
       : Array(time.length).fill(0)
     const cloudTrace = {
-      title: 'Oblačnost po plasteh',
       x: time,
       y: ['Vis.', 'Sr.', 'Niz.', 'Megla'],
       z: [
@@ -829,7 +828,7 @@ function MeteogramCharts({ meteogram, T }) {
     const solarTrace = { x: time, y: meteogram.solar, type: 'scatter', mode: 'lines', name: 'Sončno obsevanje', line: { color: 'rgb(255,165,0)', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(255,215,100,0.6)', hovertemplate: '%{x}<br>Sončno obsevanje: %{y} W/m²<extra></extra>' }
     window.Plotly.newPlot('solar-chart', [solarTrace], {
       ...plotBaseLayout,
-      title: 'Sončno obsevanje',
+      title: {text: 'Sončno obsevanje', font: { size: 10 }},
       xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'W/m²', rangemode: 'tozero', showgrid: true, gridcolor: 'rgba(148,163,184,0.18)', zeroline: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center', font: { size: 10 } },
@@ -842,7 +841,7 @@ function MeteogramCharts({ meteogram, T }) {
     const windGustTrace = { x: time, y: meteogram.windGust, type: 'scatter', mode: 'lines', name: 'Sunki vetra (1h)', line: { color: 'rgba(0,0,0,0.5)', width: 2, dash: 'dash' }, hovertemplate: '%{x}<br>Sunek vetra: %{y} km/h<extra></extra>' }
     window.Plotly.newPlot('wind-chart', [windSpdTrace, windGustTrace], {
       ...plotBaseLayout,
-      title: 'Veter',
+      title: {text: 'Veter', font: { size: 10 }},
       xaxis: { title: 'Čas', type: 'date', matches: 'x', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'km/h', rangemode: 'tozero', showgrid: true, gridcolor: 'rgba(148,163,184,0.18)', zeroline: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       legend: { orientation: 'h', y: 1.2, x: 0.5, xanchor: 'center', font: { size: 10 } },
@@ -854,7 +853,7 @@ function MeteogramCharts({ meteogram, T }) {
     const slpTrace = { x: time, y: meteogram.slp, type: 'scatter', mode: 'lines', name: 'Zračni tlak', line: { color: 'black', width: 2 }, hovertemplate: '%{x}<br>Tlak: %{y} mb<extra></extra>' }
     window.Plotly.newPlot('slp-chart', [slpTrace], {
       ...plotBaseLayout,
-      title: 'Zračni tlak',
+      title: {text: 'Zračni tlak', font: { size: 10 }},
       xaxis: { title: 'Čas', type: 'date', matches: 'x', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'mb', showgrid: true, gridcolor: 'rgba(148,163,184,0.18)', zeroline: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center', font: { size: 10 } },
