@@ -806,14 +806,15 @@ function MeteogramCharts({ meteogram, T }) {
 
     const fogLayer = Array.isArray(meteogram.wx2)
       ? meteogram.wx2.map((v) => (/FOG/i.test(v || '') ? 100 : 0))
-      : Array(time.length).fill(0)
+      : Array.from({ length: time.length }, () => 0)
+
     const cloudTrace = {
       x: time,
-      y: ['Vis.', 'Sr.', 'Niz.', 'Megla'],
+      y: ['Visoki', 'Srednji', 'Nizki', 'Megla'],
       z: [
-        meteogram.cloudHigh.map((value) => Number.isFinite(value) ? value : 0),
-        meteogram.cloudMid.map((value) => Number.isFinite(value) ? value : 0),
-        meteogram.cloudLow.map((value) => Number.isFinite(value) ? value : 0),
+        Array.isArray(meteogram.cloudHigh) ? meteogram.cloudHigh.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
+        Array.isArray(meteogram.cloudMid) ? meteogram.cloudMid.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
+        Array.isArray(meteogram.cloudLow) ? meteogram.cloudLow.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
         fogLayer,
       ],
       type: 'heatmap',
@@ -824,7 +825,18 @@ function MeteogramCharts({ meteogram, T }) {
       colorscale: [[0.0, '#f8fbff'], [0.2, '#d6e6f5'], [0.5, '#a6bddb'], [0.8, '#6b8fb3'], [1.0, '#2b3e50']],
       hovertemplate: '<b>%{y}</b><br>%{x|%d %b %H:%M}<br>Value: %{z:.0f}%<extra></extra>'
     }
-    
+    const skyCovTrace = { x: time, y: meteogram.skyCov, type: 'scatter', mode: 'lines', name: 'Sky Coverage', yaxis: 'y2', line: { color: 'black', width: 2 }, hovertemplate: 'Sky coverage<br>%{x}<br>%{y}%<extra></extra>' }
+    window.Plotly.newPlot('cloud-chart', [cloudTrace, skyCovTrace], {
+      ...plotBaseLayout,
+      title: { text: 'Oblačnost', font: { size: 10 } },
+      xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
+      yaxis: { title: 'Plasti oblačnosti', type: 'category', autorange: 'reversed', categoryorder: 'array', categoryarray: ['Visoki', 'Srednji', 'Nizki', 'Megla'], showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
+      yaxis2: { title: 'Oblačnost neba (%)', range: [0, 100], overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.3, xanchor: 'center', x: 0.5, font: { size: 10 } },
+      margin: { l: 42, r: 12, t: 18, b: 40 },
+      dragmode: 'pan',
+    }, chartConfig)
+
     const solarTrace = { x: time, y: meteogram.solar, type: 'scatter', mode: 'lines', name: 'Sončno obsevanje', line: { color: 'rgb(255,165,0)', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(255,215,100,0.6)', hovertemplate: '%{x}<br>Sončno obsevanje: %{y} W/m²<extra></extra>' }
     window.Plotly.newPlot('solar-chart', [solarTrace], {
       ...plotBaseLayout,
