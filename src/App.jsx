@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 
 async function fetchWeather() {
   const res = await fetch('/api/weather', {
@@ -344,9 +344,22 @@ function WindCompass({ dir, T }) {
 }
 
 // ── Gauge arc ──────────────────────────────────────────────────────────────────
+function toFiniteNumber(value) {
+  if (value == null || value === '' || value === '—') return null
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value === 'string') {
+    const cleaned = value.replace(/[^0-9,.-]/g, '').replace(',', '.')
+    if (!cleaned || cleaned === '-' || cleaned === '.') return null
+    const n = Number(cleaned)
+    return Number.isFinite(n) ? n : null
+  }
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
 function Arc({ value, min, max, color, label, unit, T }) {
-  const safeVal = value != null ? Math.max(0, value) : null
-  const pct = Math.min(1,Math.max(0,((safeVal??min)-min)/(max-min)))
+  const safeVal = toFiniteNumber(value)
+  const pct = safeVal == null ? 0 : Math.min(1, Math.max(0, ((safeVal - min) / (max - min || 1))))
   const r=38,cx=40,cy=42
   const pt=deg=>{const rad=(deg-90)*Math.PI/180;return[cx+r*Math.cos(rad),cy+r*Math.sin(rad)]}
   const arc=(a,b)=>{const[x1,y1]=pt(a),[x2,y2]=pt(b);return`M${x1},${y1} A${r},${r} 0 ${b-a>180?1:0} 1 ${x2},${y2}`}
@@ -672,6 +685,233 @@ function ForecastImageRow({title, urls, T}) {
   )
 }
 
+function MeteogramCharts({ meteogram, T }) {
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    if (!meteogram || !Array.isArray(meteogram.time) || meteogram.time.length === 0) {
+      setReady(false)
+      return
+    }
+
+    const scriptId = 'plotly-script'
+
+    const loadPlotly = async () => {
+      if (!window.Plotly) {
+        const script = document.createElement('script')
+        script.id = scriptId
+        script.src = 'https://cdn.plot.ly/plotly-2.35.2.min.js'
+        script.async = true
+        script.onload = () => setReady(true)
+        document.head.appendChild(script)
+        return
+      }
+      setReady(true)
+    }
+
+    loadPlotly()
+  }, [meteogram])
+
+  useEffect(() => {
+    if (!ready || !window.Plotly || !meteogram) return
+
+    const time = meteogram.time
+    const plotKey = 'xaxis.range'
+    const linkRange = (sourceId, targetIds) => {
+      const source = document.getElementById(sourceId)
+      if (!source) return
+      source.on('plotly_relayout', (ev) => {
+        if (ev[plotKey] && Array.isArray(ev[plotKey])) {
+          targetIds.forEach((id) => {
+            const target = document.getElementById(id)
+            if (target) {
+              window.Plotly.relayout(id, { 'xaxis.range': [...ev[plotKey]] })
+            }
+          })
+        }
+      })
+    }
+
+    const commonShapes = []
+    const nightShapes = []
+    for (let i = 0; i < time.length; i += 1) {
+      const d = new Date(time[i])
+      if (d.getUTCHours() === 0) {
+        nightShapes.push({
+          type: 'line',
+          x0: time[i],
+          x1: time[i],
+          y0: 0,
+          y1: 1,
+          yref: 'paper',
+          line: { color: 'rgba(0,0,0,0.6)', width: 0.5 },
+        })
+      }
+    }
+    const shapes = [...commonShapes, ...nightShapes]
+
+    const tempTrace = { x: time, y: meteogram.temp, type: 'scatter', mode: 'lines', name: 'Temperatura', line: { color: 'red', width: 2 } }
+    const dewTrace = { x: time, y: meteogram.dew, type: 'scatter', mode: 'lines', name: 'Rosišče', line: { color: 'green', width: 2, dash: 'dot' } }
+    const t850Trace = { x: time, y: meteogram.t850, type: 'scatter', mode: 'lines', name: 'T 850 mb', line: { color: 'blue', width: 2, dash: 'dash' } }
+    window.Plotly.newPlot('temp-chart', [tempTrace, dewTrace, t850Trace], {
+      xaxis: { title: 'Čas', type: 'date' },
+      yaxis: { title: 'Temperatura (°C)' },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.1, xanchor: 'center', x: 0.5 },
+      autosize: true,
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const prcpTrace = { x: time, y: meteogram.prcp, type: 'bar', name: 'Padavine', marker: { color: 'rgba(30,100,200,0.7)' }, hovertemplate: '%{x}<br>Padavine: %{y:.1f} mm<extra></extra>' }
+    window.Plotly.newPlot('prcp-chart', [prcpTrace], {
+      xaxis: { title: 'Čas', type: 'date' },
+      yaxis: { title: 'Padavine (mm)', rangemode: 'tozero' },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'center', x: 0.5 },
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const prcpCumTrace = { x: time, y: meteogram.prcpCum, type: 'scatter', mode: 'lines', name: 'Skupne padavine', line: { color: 'rgb(0,90,180)', width: 2, shape: 'spline', smoothing: 1.1 }, hovertemplate: '%{x}<br>Skupaj: %{y:.1f} mm<extra></extra>' }
+    window.Plotly.newPlot('prcp-cum-chart', [prcpCumTrace], {
+      xaxis: { title: 'Čas', type: 'date' },
+      yaxis: { title: 'Padavine (mm)', rangemode: 'tozero' },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'center', x: 0.5 },
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const fogLayer = Array.isArray(meteogram.wx2)
+      ? meteogram.wx2.map((v) => (/FOG/i.test(v || '') ? 100 : 0))
+      : Array(time.length).fill(0)
+    const cloudTrace = {
+      x: time,
+      y: ['Visoki', 'Srednji', 'Nizki', 'Megla'],
+      z: [
+        meteogram.cloudHigh.map((value) => Number.isFinite(value) ? value : 0),
+        meteogram.cloudMid.map((value) => Number.isFinite(value) ? value : 0),
+        meteogram.cloudLow.map((value) => Number.isFinite(value) ? value : 0),
+        fogLayer,
+      ],
+      type: 'heatmap',
+      zsmooth: false,
+      zmin: 0,
+      zmax: 100,
+      showscale: false,
+      colorscale: [[0.0, '#f8fbff'], [0.2, '#d6e6f5'], [0.5, '#a6bddb'], [0.8, '#6b8fb3'], [1.0, '#2b3e50']],
+      hovertemplate: '<b>%{y}</b><br>%{x|%d %b %H:%M}<br>Value: %{z:.0f}%<extra></extra>'
+    }
+    const skyCovTrace = { x: time, y: meteogram.skyCov, type: 'scatter', mode: 'lines', name: 'Sky Coverage', yaxis: 'y2', line: { color: 'black', width: 2 }, hovertemplate: 'Sky coverage<br>%{x}<br>%{y}%<extra></extra>' }
+    window.Plotly.newPlot('cloud-chart', [cloudTrace, skyCovTrace], {
+      xaxis: { title: 'Čas', type: 'date' },
+      yaxis: { title: 'Plasti oblačnosti', type: 'category', autorange: 'reversed', categoryorder: 'array', categoryarray: ['Visoki', 'Srednji', 'Nizki', 'Megla'] },
+      yaxis2: { title: 'Oblačnost neba (%)', range: [0, 100], overlaying: 'y', side: 'right', showgrid: false },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.3, xanchor: 'center', x: 0.5 },
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const solarTrace = { x: time, y: meteogram.solar, type: 'scatter', mode: 'lines', name: 'Sončno obsevanje', line: { color: 'rgb(255,165,0)', width: 2 }, fill: 'tozeroy', fillcolor: 'rgba(255,215,100,0.6)', hovertemplate: '%{x}<br>Sončno obsevanje: %{y} W/m²<extra></extra>' }
+    window.Plotly.newPlot('solar-chart', [solarTrace], {
+      xaxis: { title: 'Čas', type: 'date' },
+      yaxis: { title: 'W/m²', rangemode: 'tozero' },
+      legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center' },
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const windSpdTrace = { x: time, y: meteogram.windSpd, type: 'scatter', mode: 'lines', name: 'Hitrost vetra', line: { color: 'purple', width: 2, shape: 'spline', smoothing: 1.1 }, hovertemplate: '%{x}<br>Veter: %{y:.1f}<extra></extra>' }
+    const windGustTrace = { x: time, y: meteogram.windGust, type: 'scatter', mode: 'lines', name: 'Sunki vetra (1h)', line: { color: 'rgba(0,0,0,0.5)', width: 2, dash: 'dash' }, hovertemplate: '%{x}<br>Sunek vetra: %{y} km/h<extra></extra>' }
+    window.Plotly.newPlot('wind-chart', [windSpdTrace, windGustTrace], {
+      xaxis: { title: 'Čas', type: 'date', matches: 'x' },
+      yaxis: { title: 'km/h', rangemode: 'tozero' },
+      legend: { orientation: 'h', y: 1.2, x: 0.5, xanchor: 'center' },
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const slpTrace = { x: time, y: meteogram.slp, type: 'scatter', mode: 'lines', name: 'Zračni tlak', line: { color: 'black', width: 2 }, hovertemplate: '%{x}<br>Tlak: %{y} mb<extra></extra>' }
+    window.Plotly.newPlot('slp-chart', [slpTrace], {
+      xaxis: { title: 'Čas', type: 'date', matches: 'x' },
+      yaxis: { title: 'mb' },
+      legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center' },
+      shapes: nightShapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const ground = new Array(time.length).fill(0)
+    const top = new Array(time.length).fill(3000)
+    const snowFillTrace = { x: time, y: meteogram.snowLevel, type: 'scatter', mode: 'lines', line: { width: 0 }, fill: 'tozeroy', fillcolor: 'rgba(120,170,255,0.35)', name: 'Pod mejo sneženja', hoverinfo: 'skip' }
+    const topTrace = { x: time, y: top, type: 'scatter', mode: 'lines', line: { width: 0 }, showlegend: false, hoverinfo: 'skip' }
+    const freezeFillTrace = { x: time, y: meteogram.freezingLevel, type: 'scatter', mode: 'lines', fill: 'tonexty', fillcolor: 'rgba(220,220,220,0.5)', line: { width: 0 }, name: 'Nad lediščem', hoverinfo: 'skip' }
+    const freezeLine = { x: time, y: meteogram.freezingLevel, type: 'scatter', mode: 'lines', name: 'Ledišče', line: { color: 'black', width: 3 }, hovertemplate: '%{x}<br>Meja zmrzovanja: %{y} m<extra></extra>' }
+    const snowLine = { x: time, y: meteogram.snowLevel, type: 'scatter', mode: 'lines', name: 'Meja sneženja', line: { color: 'rgb(60,100,200)', width: 3, dash: 'dash' }, hovertemplate: '%{x}<br>Meja sneženja: %{y} m<extra></extra>' }
+    window.Plotly.newPlot('winter-chart', [snowFillTrace, topTrace, freezeFillTrace, freezeLine, snowLine], {
+      xaxis: { title: 'Čas', type: 'date', matches: 'x' },
+      yaxis: { title: 'Nadmorska višina (m)', range: [0, 3000], zeroline: false },
+      legend: { orientation: 'h', y: 1.3, x: 0.5, xanchor: 'center' },
+      shapes,
+      margin: { t: 30, b: 40, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    const z1 = [meteogram.severeIndex, meteogram.convectionIndex].map((_, index) => index === 0 ? meteogram.severeIndex : meteogram.convectionIndex)
+    const yLabels1 = ['Nevarni<br>pojavi', 'Konvekcija']
+    const indexColorscale = [[0.0, '#f2f2f2'], [0.25, '#fff2a8'], [0.5, '#fdae61'], [0.75, '#d7191c'], [1.0, '#7f0000']]
+    const convTrace = { x: time, y: yLabels1, z: [meteogram.severeIndex, meteogram.convectionIndex], type: 'heatmap', colorscale: indexColorscale, zmin: 1, zmax: 5, showscale: true, colorbar: { tickvals: [1,2,3,4,5], ticktext: ['Zelo malo verjetno', 'Malo verjetno', 'Možno', 'Verjetno', 'Zelo verjetno'] }, hovertemplate: '%{x}<br>%{y}: %{z}<extra></extra>' }
+    window.Plotly.newPlot('convective-chart', [convTrace], {
+      xaxis: { title: 'Čas', type: 'date', matches: 'x' },
+      yaxis: { title: '', categoryorder: 'array', categoryarray: yLabels1 },
+      shapes,
+      legend: { orientation: 'h', yanchor: 'top', y: -0.2, xanchor: 'center', x: 0.5 },
+      margin: { t: 30, b: 100, r: 10 },
+    }, { responsive: true, displayModeBar: true, displaylogo: false, scrollZoom: false, modeBarButtonsToRemove: ['zoomIn2d','zoomOut2d','select2d','lasso2d','toggleSpikelines','hoverClosestCartesian','hoverCompareCartesian'] })
+
+    linkRange('wind-chart', ['cloud-chart', 'temp-chart', 'prcp-chart', 'prcp-cum-chart'])
+
+    return () => {
+      ['temp-chart','prcp-chart','prcp-cum-chart','cloud-chart','solar-chart','wind-chart','slp-chart','winter-chart','convective-chart'].forEach((id) => {
+        const node = document.getElementById(id)
+        if (node) {
+          window.Plotly.purge(node)
+        }
+      })
+    }
+  }, [ready, meteogram])
+
+  if (!meteogram) return null
+
+  return (
+    <>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <CardTitle icon={<Ico.Therm/>} right="Meteogram" T={T}>Napovedni grafi</CardTitle>
+        <div id="temp-chart" style={{ width: '100%', height: 300 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="prcp-chart" style={{ width: '100%', height: 250 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="prcp-cum-chart" style={{ width: '100%', height: 220 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="cloud-chart" style={{ width: '100%', height: 240 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="solar-chart" style={{ width: '100%', height: 250 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="wind-chart" style={{ width: '100%', height: 250 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="slp-chart" style={{ width: '100%', height: 250 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="winter-chart" style={{ width: '100%', height: 250 }} />
+      </Card>
+      <Card T={T} style={{ marginBottom: 11 }}>
+        <div id="convective-chart" style={{ width: '100%', height: 350 }} />
+      </Card>
+    </>
+  )
+}
+
 // safe display helpers
 function d(v)  { return v != null ? v : '—' }
 function nn(v) { return v != null ? Math.max(0, v) : 0 }  // non-null, non-negative
@@ -750,6 +990,7 @@ export default function App() {
   const arso      = W.arsoStations   ?? []
   const forecast  = W.forecast       ?? []
   const dailyData = W.dailyData     ?? []
+  const meteogram = W.meteogram ?? null
 
   const aladinImages = [
     'https://tolmin.zevs.si/forecast/aladin_i.png',
@@ -949,6 +1190,8 @@ export default function App() {
                 <DailyTrendChart data={dailyData} T={T}/>
               </Card>
             )}
+
+            {meteogram && <MeteogramCharts meteogram={meteogram} T={T} />}
 
             <Card T={T} style={{marginBottom:11}}>
               <CardTitle icon={<Ico.Sun/>} T={T}>Sonce in luna</CardTitle>

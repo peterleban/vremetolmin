@@ -269,6 +269,91 @@ function parsePmSeries(text) {
     .filter(point => point.value != null);
 }
 
+function parseNumber(value) {
+  if (value == null || value === '') return null;
+  const n = Number(String(value).replace(/\s+/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseMeteogramCsv(text) {
+  if (!text) return null;
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length < 2) return null;
+
+  const headers = lines[0].split(';').map(h => h.trim().replace(/^\uFEFF/, ''));
+  const rows = lines.slice(1).map(line => {
+    const parts = line.split(';');
+    const obj = {};
+    headers.forEach((header, index) => {
+      obj[header] = parts[index] ?? '';
+    });
+    return obj;
+  }).filter(row => row && row.Year && row.Month && row.Day && row.Time);
+
+  const mapped = rows.map(row => {
+    const year = parseInt(String(row.Year).trim(), 10);
+    const month = parseInt(String(row.Month).trim(), 10);
+    const day = parseInt(String(row.Day).trim(), 10);
+    const hour = parseInt(String(row.Time).trim(), 10);
+    const time = new Date(Date.UTC(year, month - 1, day, hour, 0, 0));
+
+    return {
+      time,
+      timeIso: time.toISOString(),
+      temperature: parseNumber(row['Temperature']),
+      dew: parseNumber(row['Dew Pt.']),
+      t850: parseNumber(row['T_850 mb']),
+      windSpd: parseNumber(row['Wind Spd.']),
+      windGust: parseNumber(row['1 hr Gust']),
+      totalPrcp: parseNumber(row['Tot.Prcp']),
+      slp: parseNumber(row['S.L.P.']),
+      solarRad: parseNumber(row['Solar Rad']),
+      freezingLevel: parseNumber(row['Freezing Level (highest)']),
+      snowLevel: parseNumber(row['Snow Level (= freezing level when no precip)']),
+      convectionIndex: parseNumber(row['Convection index (1=very unlikely...2=unlikely...3=sctd.possible...4=sctd.likely...5=numerous likely)']),
+      severeIndex: parseNumber(row['Severe index (1=very unlikely...2=unlikely...3=sctd.possible...4=sctd.likely...5=numerous likely)']),
+      skyCov: parseNumber(row['Sky Cov']),
+      scL2: parseNumber(row['SC L2']),
+      scL3: parseNumber(row['SC L3']),
+      scL5: parseNumber(row['SC L5']),
+      wx2: row['WX Type 2'] ? String(row['WX Type 2']).trim() : null,
+    };
+  }).filter(point => point.time && Number.isFinite(point.time.getTime()));
+
+  if (!mapped.length) return null;
+
+  const totPrcp = mapped.map(point => point.totalPrcp ?? 0);
+  const prcp1h = totPrcp.map((val, i) => {
+    if (i === 0 || val == null) return 0;
+    const previous = totPrcp[i - 1] ?? 0;
+    const diff = val - previous;
+    return diff > 0 ? diff : 0;
+  });
+
+  return {
+    time: mapped.map(point => point.timeIso),
+    temp: mapped.map(point => point.temperature),
+    dew: mapped.map(point => point.dew),
+    t850: mapped.map(point => point.t850),
+    windSpd: mapped.map(point => point.windSpd),
+    windGust: mapped.map(point => point.windGust),
+    prcp: prcp1h,
+    prcpCum: totPrcp,
+    slp: mapped.map(point => point.slp),
+    solar: mapped.map(point => point.solarRad),
+    freezingLevel: mapped.map(point => point.freezingLevel),
+    snowLevel: mapped.map(point => point.snowLevel),
+    convectionIndex: mapped.map(point => point.convectionIndex),
+    severeIndex: mapped.map(point => point.severeIndex),
+    cloudLow: mapped.map(point => point.scL2),
+    cloudMid: mapped.map(point => point.scL3),
+    cloudHigh: mapped.map(point => point.scL5),
+    skyCov: mapped.map(point => point.skyCov),
+    wx2: mapped.map(point => point.wx2),
+    raw: mapped,
+  };
+}
+
 function parseForecast(data) {
   const list = Array.isArray(data.forecast) ? data.forecast : [];
   return {
@@ -425,6 +510,19 @@ export default async function handler(req, res) {
               ...(weatherData?.pmSeries || {}),
               city: parsePmSeries(text),
             },
+          };
+        }
+      })
+      .catch(() => {}),
+
+    fetch(`${BASE}/latest.csv`, { headers: HEADERS, signal: timer(8000) })
+      .then(r => r.ok ? r.text() : '')
+      .then(text => {
+        const meteogram = parseMeteogramCsv(text);
+        if (meteogram) {
+          weatherData = {
+            ...(weatherData || {}),
+            meteogram,
           };
         }
       })
