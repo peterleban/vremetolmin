@@ -804,32 +804,19 @@ function MeteogramCharts({ meteogram, T }) {
       dragmode: 'false',
     }, chartConfig)
 
-    const normalizeCloudRow = (series) => {
-      const length = Array.isArray(time) ? time.length : 0
-      const row = Array.isArray(series)
-        ? series.map((value) => (Number.isFinite(Number(value)) ? Number(value) : 0))
-        : Array.from({ length }, () => 0)
-
-      if (row.length === length) return row
-      if (row.length > length) return row.slice(0, length)
-      return [...row, ...Array.from({ length: length - row.length }, () => 0)]
-    }
-
     const fogLayer = Array.isArray(meteogram.wx2)
       ? meteogram.wx2.map((v) => (/FOG/i.test(v || '') ? 100 : 0))
       : Array.from({ length: time.length }, () => 0)
 
-    const cloudRows = [
-      normalizeCloudRow(meteogram.cloudHigh),
-      normalizeCloudRow(meteogram.cloudMid),
-      normalizeCloudRow(meteogram.cloudLow),
-      normalizeCloudRow(fogLayer),
-    ]
-
     const cloudTrace = {
       x: time,
       y: ['Vis.', 'Sr.', 'Niz.', 'Megla'],
-      z: cloudRows,
+      z: [
+        Array.isArray(meteogram.cloudHigh) ? meteogram.cloudHigh.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
+        Array.isArray(meteogram.cloudMid) ? meteogram.cloudMid.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
+        Array.isArray(meteogram.cloudLow) ? meteogram.cloudLow.map((value) => Number.isFinite(value) ? value : 0) : Array.from({ length: time.length }, () => 0),
+        fogLayer,
+      ],
       type: 'heatmap',
       zsmooth: false,
       zmin: 0,
@@ -838,11 +825,13 @@ function MeteogramCharts({ meteogram, T }) {
       colorscale: [[0.0, '#f8fbff'], [0.2, '#d6e6f5'], [0.5, '#a6bddb'], [0.8, '#6b8fb3'], [1.0, '#2b3e50']],
       hovertemplate: '<b>%{y}</b><br>%{x|%d %b %H:%M}<br>Value: %{z:.0f}%<extra></extra>'
     }
-    window.Plotly.newPlot('cloud-chart', [cloudTrace], {
+    const skyCovTrace = { x: time, y: meteogram.skyCov, type: 'scatter', mode: 'lines', name: 'Sky Coverage', yaxis: 'y2', line: { color: 'black', width: 2 }, hovertemplate: 'Sky coverage<br>%{x}<br>%{y}%<extra></extra>' }
+    window.Plotly.newPlot('cloud-chart', [cloudTrace, skyCovTrace], {
       ...plotBaseLayout,
       title: { text: 'Oblačnost', font: { size: 10 } },
       xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
-      yaxis: { title: 'Plasti oblačnosti', type: 'category', autorange: 'reversed', categoryorder: 'array', categoryarray: ['Visoki', 'Srednji', 'Nizki', 'Megla'], showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
+      yaxis: { title: 'Plasti oblačnosti', type: 'category', autorange: 'reversed', categoryorder: 'array', categoryarray: ['Vis.', 'Sr.', 'Niz.', 'Megla'], showgrid: false, tickfont: { size: 8 }, titlefont: { size: 8 } },
+      yaxis2: { title: 'Oblačnost neba (%)', range: [0, 100], overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 8 }, titlefont: { size: 8 } },
       legend: { orientation: 'h', yanchor: 'bottom', y: 1.3, xanchor: 'center', x: 0.5, font: { size: 10 } },
       margin: { l: 42, r: 12, t: 18, b: 40 },
       dragmode: 'pan',
