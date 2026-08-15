@@ -835,7 +835,7 @@ function MeteogramCharts({ meteogram, T }) {
       legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center', font: { size: 10 } },
       shapes,
       margin: { l: 42, r: 12, t: 18, b: 40 },
-      dragmode: 'pan',
+      dragmode: 'false',
     }, chartConfig)
 
     const windSpdTrace = { x: time, y: meteogram.windSpd, type: 'scatter', mode: 'lines', name: 'Hitrost vetra', line: { color: 'purple', width: 2, shape: 'spline', smoothing: 1.1 }, hovertemplate: '%{x}<br>Veter: %{y:.1f}<extra></extra>' }
@@ -848,7 +848,7 @@ function MeteogramCharts({ meteogram, T }) {
       legend: { orientation: 'h', y: 1.2, x: 0.5, xanchor: 'center', font: { size: 10 } },
       shapes,
       margin: { l: 42, r: 12, t: 18, b: 40 },
-      dragmode: 'pan',
+      dragmode: 'false',
     }, chartConfig)
 
     const slpTrace = { x: time, y: meteogram.slp, type: 'scatter', mode: 'lines', name: 'Zračni tlak', line: { color: 'black', width: 2 }, hovertemplate: '%{x}<br>Tlak: %{y} mb<extra></extra>' }
@@ -860,7 +860,7 @@ function MeteogramCharts({ meteogram, T }) {
       legend: { orientation: 'h', y: 1.02, x: 0.5, xanchor: 'center', font: { size: 10 } },
       shapes: nightShapes,
       margin: { l: 42, r: 12, t: 18, b: 40 },
-      dragmode: 'pan',
+      dragmode: 'false',
     }, chartConfig)
 
     const ground = new Array(time.length).fill(0)
@@ -877,27 +877,13 @@ function MeteogramCharts({ meteogram, T }) {
       legend: { orientation: 'h', y: 1.3, x: 0.5, xanchor: 'center', font: { size: 10 } },
       shapes,
       margin: { l: 42, r: 12, t: 18, b: 40 },
-      dragmode: 'pan',
-    }, chartConfig)
-
-    const z1 = [meteogram.severeIndex, meteogram.convectionIndex].map((_, index) => index === 0 ? meteogram.severeIndex : meteogram.convectionIndex)
-    const yLabels1 = ['Nevarni<br>pojavi', 'Konvekcija']
-    const indexColorscale = [[0.0, '#f2f2f2'], [0.25, '#fff2a8'], [0.5, '#fdae61'], [0.75, '#d7191c'], [1.0, '#7f0000']]
-    const convTrace = { x: time, y: yLabels1, z: [meteogram.severeIndex, meteogram.convectionIndex], type: 'heatmap', colorscale: indexColorscale, zmin: 1, zmax: 5, showscale: true, colorbar: { tickvals: [1,2,3,4,5], ticktext: ['Zelo malo verjetno', 'Malo verjetno', 'Možno', 'Verjetno', 'Zelo verjetno'] }, hovertemplate: '%{x}<br>%{y}: %{z}<extra></extra>' }
-    window.Plotly.newPlot('convective-chart', [convTrace], {
-      ...plotBaseLayout,
-      xaxis: { title: 'Čas', type: 'date', matches: 'x', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
-      yaxis: { title: '', categoryorder: 'array', categoryarray: yLabels1, showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
-      shapes,
-      legend: { orientation: 'h', yanchor: 'top', y: -0.2, xanchor: 'center', x: 0.5, font: { size: 10 } },
-      margin: { l: 42, r: 12, t: 18, b: 80 },
-      dragmode: 'pan',
+      dragmode: 'false',
     }, chartConfig)
 
     linkRange('wind-chart', ['cloud-chart', 'temp-chart', 'prcp-chart', 'prcp-cum-chart'])
 
     return () => {
-      ['temp-chart','prcp-chart','prcp-cum-chart','cloud-chart','solar-chart','wind-chart','slp-chart','winter-chart','convective-chart'].forEach((id) => {
+      ['temp-chart','prcp-chart','prcp-cum-chart','cloud-chart','solar-chart','wind-chart','slp-chart','winter-chart'].forEach((id) => {
         const node = document.getElementById(id)
         if (node) {
           window.Plotly.purge(node)
