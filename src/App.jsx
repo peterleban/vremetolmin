@@ -831,7 +831,7 @@ function MeteogramCharts({ meteogram, T }) {
       title: { text: 'Oblačnost', font: { size: 10 } },
       xaxis: { title: 'Čas', type: 'date', showgrid: false, tickfont: { size: 10 }, titlefont: { size: 10 } },
       yaxis: { title: 'Plasti oblačnosti', type: 'category', autorange: 'reversed', categoryorder: 'array', categoryarray: ['Vis.', 'Sr.', 'Niz.', 'Megla'], showgrid: false, tickfont: { size: 8 }, titlefont: { size: 8 } },
-      yaxis2: { title: 'Oblačnost neba (%)', range: [0, 100], overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 8 }, titlefont: { size: 8 } },
+      yaxis2: { title: '(%))', range: [0, 100], overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 7 }, titlefont: { size: 8 } },
       legend: { orientation: 'h', yanchor: 'bottom', y: 1.3, xanchor: 'center', x: 0.5, font: { size: 10 } },
       margin: { l: 42, r: 12, t: 18, b: 40 },
       dragmode: 'pan',
