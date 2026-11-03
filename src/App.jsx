@@ -1201,7 +1201,7 @@ export default function App() {
                {[['Trenutno',`${rainRate} mm/h`],['Zadnjo uro',`${rainlasth} mm`],['Danes',`${rain} mm`],['Včeraj',`${rainYest} mm`]].map(([l,v])=>(
                 <Card key={l} T={T}>
                   <div style={{fontSize:10,color:T.textDim,textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:6}}>{l}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:'#1d4ed8'}}>{v}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:'#c7d0e9'}}>{v}</div>
                 </Card>
               ))}
               </div>
@@ -1476,16 +1476,7 @@ export default function App() {
                   fallbackText="Kamera ni dosegljiva" T={T}/>
               </div>
               <div style={{fontSize:11,color:T.textDim,textAlign:'right',marginBottom:10}}>Osvežuje se vsako minuto</div>
-            </Card> 
-            <Card T={T} style={{marginBottom:11,padding:14}}>
-              <CardTitle icon='📡' T={T}>Satelitska slika (METEOR M2-3/4)</CardTitle>
-              <div style={{borderRadius:12,overflow:'hidden',marginBottom:10}}>
-                <LiveImage src="https://www.vremetolmin.si/sateliti/sat_zadnja_th.jpg" alt="Satelitska slika"
-                  imgStyle={{borderRadius:12,height:'100%',objectFit:'cover',objectPosition:'50% 55%'}}
-                  fallbackText="Satelitska slika ni na voljo" T={T}/>
-              </div>
-               <div style={{fontSize:11,color:T.textDim,textAlign:'right',marginBottom:10}}>Osvežuje se 2-4 krat dnevno</div>  
-            </Card>                
+            </Card>               
           </div>
         )}
 
