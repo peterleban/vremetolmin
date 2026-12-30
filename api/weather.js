@@ -464,14 +464,14 @@ export default async function handler(req, res) {
       .then(r => r.ok ? r.text() : '')
       .then(h => { htmlSL = h; }).catch(() => {}),
 
-    fetch("https://www.vremetolmin.si/napoved.json")
+    fetch(`${BASE}/napoved.json`, { headers: HEADERS, signal: timer(8000) })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (data) {
           forecastData = parseForecast(data);
         }
       })
-      .catch(() => {}),
+      .catch(e => console.error('napoved.json failed:', e.message)),
 
     fetch(`${BASE}/interaktivno/dailydata.txt`, { headers: HEADERS, signal: timer(6000) })
       .then(r => r.ok ? r.text() : '')
